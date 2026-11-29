@@ -3,6 +3,9 @@
 {% block content %}
 
 <section class="hero" style="padding:3rem 1rem;text-align:center;background:var(--ink-navbar);color:var(--ink-navbar-text);border-radius:8px;margin-bottom:2rem">
+  {% if brand.has_logo %}
+  <img src="{{ brand.logo_url }}" alt="{{ brand.name }}" style="max-height:80px !important;max-width:200px !important;width:auto !important;height:auto !important;object-fit:contain;display:block !important;margin:0 auto 1rem auto">
+  {% endif %}
   <h1 style="margin:0 0 .5rem 0;font-size:2.2rem">{{ brand.name }}</h1>
   <p style="margin:0;opacity:.85">Welcome. Browse our work and see current opportunities.</p>
 </section>

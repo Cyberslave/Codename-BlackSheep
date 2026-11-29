@@ -11,7 +11,10 @@
 </head>
 <body{% if g.user %} data-signed-in="1" data-last-notif="{{ nav.last_notif }}" data-msgs="{{ nav.messages }}"{% endif %} data-page="{% block page %}{% endblock %}">
 <header class="top">
-  <a class="brand" href="{{ url_for('home') }}">{% if brand.has_logo %}<img src="{{ brand.logo_url }}" alt="">{% endif %}<span>{{ brand.name }}</span></a>
+  <a class="brand" href="{{ url_for('home') }}" style="display:flex;flex-direction:column;align-items:center;gap:.4rem">
+  <img src="{{ brand.logo_url }}" alt="" style="max-height:40px !important;max-width:140px !important;width:auto !important;height:auto !important;object-fit:contain;display:block">
+  <span>{{ brand.name }}</span>
+</a>
 
   {% if g.user %}
   <nav aria-label="Main">
