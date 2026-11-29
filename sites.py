@@ -50,6 +50,15 @@ CREATE TABLE IF NOT EXISTS site_users (
 """
 
 
+def _site_folder(slug):
+    """Return (and create) data/sites/<slug>, built from DATA directly so it
+    works even if init_sites() has not set SITES_DIR."""
+    from app import DATA
+    folder = DATA / "sites" / slug
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def init_sites():
     """Create the sites tables and ensure a holding site exists."""
     global SITES_DIR
@@ -379,7 +388,7 @@ def admin_sites_new():
              request.form.get("navbar_color", "#000000"),
              request.form.get("navbar_text_color", "#ffffff"),
              iso(now())))
-        (SITES_DIR / slug).mkdir(parents=True, exist_ok=True)
+        _site_folder(slug)
         audit(g.user["id"], "site_created", slug, name)
         db.commit()
         flash(f"Subsidiary '{name}' created at /{slug}/", "ok")
@@ -436,8 +445,7 @@ def admin_sites_logo(slug):
     if ext not in ("png", "jpg", "jpeg", "webp", "svg"):
         flash("Logo must be PNG, JPG, WEBP, or SVG.", "error")
         return redirect(url_for("admin_sites_edit", slug=slug))
-    folder = SITES_DIR / slug
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = _site_folder(slug)
     # Remove old logo file if present
     for old_ext in ("png", "jpg", "jpeg", "webp", "svg"):
         (folder / f"logo.{old_ext}").unlink(missing_ok=True)
