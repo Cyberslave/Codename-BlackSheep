@@ -1,4 +1,3 @@
-import secrets
 """Multi-site core: detection, isolation, and management.
 
 Every request is scoped to a site (holding company or subsidiary) based on
@@ -15,10 +14,11 @@ import os
 import re
 import sqlite3
 
+from app import app, admin_required
+
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import generate_password_hash
 
-from app import (DB_PATH, LEVELS, admin_required, app, audit, get_db, iso, now)
 
 
 SITES_DIR = None  # set in init_sites()
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS site_users (
 def init_sites():
     """Create the sites tables and ensure a holding site exists."""
     global SITES_DIR
-    from app import DATA
+    from app import DB_PATH, DATA, iso, now
     SITES_DIR = DATA / "sites"
     SITES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -68,12 +68,13 @@ def init_sites():
     con.close()
 
 
-init_sites()
+
 
 
 def load_site_to_g():
     """Called from a before_request handler. Reads the (already rewritten)
     SCRIPT_NAME and sets g.site, g.site_slug, g.url_prefix."""
+    from app import get_db
     script_name = request.environ.get("SCRIPT_NAME", "")
     site_slug = script_name.lstrip("/") or "holding"
 
@@ -90,11 +91,11 @@ def load_site_to_g():
         g.site = holding
         g.site_slug = holding["slug"] if holding else "holding"
         g.url_prefix = f"/{g.site_slug}" if holding else ""
-
 # ---- site detection middleware ------------------------------------------
 def detect_site():
     """Runs before every request. Reads the URL prefix, looks up the site,
     and rewrites the path so Flask routes match the existing handlers."""
+    from app import get_db
     # Static files and health checks: no site context needed
     if request.path.startswith("/static/") or request.path in ("/healthz", "/favicon.ico"):
         g.site = None
@@ -135,8 +136,6 @@ def detect_site():
                     return redirect(new_path)
         else:
             abort(500, "No sites configured")
-
-
 class SiteMiddleware:
     """WSGI middleware that detects the site prefix and rewrites the path
     BEFORE Flask matches the URL. This is what makes /acme/admin route to
@@ -215,6 +214,7 @@ def enforce_site_access():
 
 def _is_holding_admin(user):
     """True if this user belongs to the holding company and is an admin."""
+    from app import get_db
     if not user:
         return False
     if not user["is_admin"]:
@@ -234,7 +234,7 @@ def get_brand():
             "name": site["name"],
             "tagline": site["tagline"] or "",
             "has_logo": bool(site["logo_ext"]),
-            "logo_url": url_for("site_logo", slug=site["slug"]) if site["logo_ext"] else "",
+            "logo_url": url_for("site_logo") if site["logo_ext"] else "",
         }
     return {"name": "Your Company", "tagline": "", "has_logo": False, "logo_url": ""}
 
@@ -262,41 +262,65 @@ def get_theme():
 
 
 # ---- query scoping helper -----------------------------------------------
-def scoped(sql, *args, include_holding=False):
-    """Return (sql_with_site_filter, args) appropriate for the current user.
+def scoped(sql, *args):
+    """Return (sql, args) with site filtering applied.
 
-    For holding admins: returns the SQL unchanged (they see everything).
-    For everyone else: adds `AND site_slug = ?` with the current site.
-
-    Use everywhere you query site-scoped tables.
+    For holding admins: no filtering — they see all rows.
+    For everyone else: adds a site_slug filter to the query.
+    Detects whether the SQL already has a WHERE clause.
     """
     user = g.get("user")
-    if user and _is_holding_admin(user) and include_holding:
+    if user and _is_holding_admin(user):
         return sql, list(args)
-    return sql + " AND site_slug = ?", list(args) + [g.site_slug]
 
+    site_slug = getattr(g, "site_slug", None)
+    if not site_slug:
+        # No site context (e.g. background task) — no filtering
+        return sql, list(args)
+
+    # Detect WHERE clause
+    sql_upper = sql.upper()
+    if " WHERE " in sql_upper:
+        clause = " AND site_slug = ?"
+    else:
+        clause = " WHERE site_slug = ?"
+
+    # Strip any trailing ORDER BY / GROUP BY / LIMIT so we can append the
+    # filter in the right place
+    # (Simple heuristic — works for the vast majority of queries)
+    import re
+    m = re.match(r'^(.*?)(\s+(?:ORDER BY|GROUP BY|HAVING|LIMIT).*)?$', sql, re.IGNORECASE | re.DOTALL)
+    if m:
+        body = m.group(1).rstrip()
+        tail = m.group(2) or ""
+        new_sql = body + clause + tail
+    else:
+        new_sql = sql + clause
+
+    return new_sql, list(args) + [site_slug]
 
 # ---- public routes ------------------------------------------------------
-@app.route("/<slug>/branding/logo")
-def site_logo(slug):
+@app.route("/branding/logo")
+def site_logo():
     """Serve a site's logo file from data/sites/<slug>/logo.<ext>."""
-    db = get_db()
-    site = db.execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
-    if site is None or not site["logo_ext"]:
+    from app import get_db
+    site = g.get("site")
+    if not site or not site["logo_ext"]:
         abort(404)
     from flask import send_from_directory
-    folder = SITES_DIR / slug
+    from app import DATA
+    folder = DATA / "sites" / site["slug"]
     folder.mkdir(parents=True, exist_ok=True)
     return send_from_directory(folder, f"logo.{site['logo_ext']}",
                                max_age=3600)
 
 
-@app.route("/<slug>/branding/theme.css")
-def site_theme_css(slug):
+@app.route("/branding/theme.css")
+def site_theme_css():
     """Serve the site-specific theme CSS."""
-    db = get_db()
-    site = db.execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
-    if site is None:
+    from app import get_db
+    site = g.get("site")
+    if not site:
         abort(404)
     from flask import Response
     css = (
@@ -318,6 +342,7 @@ def site_theme_css(slug):
 @app.route("/admin/sites")
 @admin_required
 def admin_sites():
+    from app import get_db
     if not _is_holding_admin(g.user):
         abort(403)
     db = get_db()
@@ -329,6 +354,7 @@ def admin_sites():
 @app.route("/admin/sites/new", methods=["GET", "POST"])
 @admin_required
 def admin_sites_new():
+    from app import audit, get_db, iso, now
     if not _is_holding_admin(g.user):
         abort(403)
     if request.method == "POST":
@@ -364,6 +390,7 @@ def admin_sites_new():
 @app.route("/admin/sites/<slug>/edit", methods=["GET", "POST"])
 @admin_required
 def admin_sites_edit(slug):
+    from app import audit, get_db
     if not _is_holding_admin(g.user):
         abort(403)
     db = get_db()
@@ -394,6 +421,7 @@ def admin_sites_edit(slug):
 @app.route("/admin/sites/<slug>/logo", methods=["POST"])
 @admin_required
 def admin_sites_logo(slug):
+    from app import audit, get_db
     if not _is_holding_admin(g.user):
         abort(403)
     db = get_db()
@@ -421,12 +449,12 @@ def admin_sites_logo(slug):
     return redirect(url_for("admin_sites_edit", slug=slug))
 
 # ---- admin: manage subsidiary admins -------------------------------------
-@app.route("/<slug>/admin/sites/admins")
-@app.route("/holding/admin/sites/<slug>/admins")
+@app.route("/admin/sites/<slug>/admins")
 @admin_required
 def admin_site_admins(slug):
     if not _is_holding_admin(g.user):
         abort(403)
+    from app import get_db
     db = get_db()
     site = db.execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
     if site is None:
@@ -435,15 +463,17 @@ def admin_site_admins(slug):
         "SELECT * FROM employees WHERE site_slug=? AND is_admin=1 ORDER BY full_name",
         (slug,)
     ).fetchall()
-    return render_template("admin_site_admins.html",
-                           site=site, admins=admins)
+    return render_template("admin_site_admins.html", site=site, admins=admins)
 
 
-@app.route("/holding/admin/sites/<slug>/admins/new", methods=["POST"])
+@app.route("/admin/sites/<slug>/admins/new", methods=["POST"])
 @admin_required
 def admin_site_admins_new(slug):
     if not _is_holding_admin(g.user):
         abort(403)
+    import secrets, re
+    from app import get_db, iso, now, audit, commit_github
+    from werkzeug.security import generate_password_hash
     db = get_db()
     site = db.execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
     if site is None:
@@ -469,7 +499,6 @@ def admin_site_admins_new(slug):
             flash(e, "error")
         return redirect(url_for("admin_site_admins", slug=slug))
 
-    # Generate a unique employee ID for this site
     ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     yy = now().strftime("%y")
     for _ in range(100):
@@ -480,7 +509,6 @@ def admin_site_admins_new(slug):
         flash("Could not generate a unique ID. Try again.", "error")
         return redirect(url_for("admin_site_admins", slug=slug))
 
-    from werkzeug.security import generate_password_hash
     db.execute(
         "INSERT INTO employees (id, full_name, email, phone, level, password_hash, "
         "must_change_password, is_admin, site_slug, created_at, created_by) "
@@ -488,7 +516,6 @@ def admin_site_admins_new(slug):
         (eid, full_name, email, phone, generate_password_hash(password),
          slug, iso(now()), g.user["id"]),
     )
-    # Register in site_users if it exists
     try:
         db.execute(
             "INSERT OR IGNORE INTO site_users (site_slug, account_id, role, created_at) "
@@ -497,21 +524,23 @@ def admin_site_admins_new(slug):
         )
     except Exception:
         pass
-
     audit(g.user["id"], "site_admin_created", slug, f"{full_name} ({eid})")
     db.commit()
-    commit_github(f"Site admin created: {eid} for {slug}")
-
+    try:
+        commit_github(f"Site admin created: {eid} for {slug}")
+    except Exception:
+        pass
     flash(f"Admin created for {site['name']}.", "ok")
-    flash(f"ID: {eid} — give this and the password you set to the new admin.", "ok")
+    flash(f"ID: {eid} — give this and the password to the new admin.", "ok")
     return redirect(url_for("admin_site_admins", slug=slug))
 
 
-@app.post("/holding/admin/sites/<slug>/admins/<eid>/delete")
+@app.post("/admin/sites/<slug>/admins/<eid>/delete")
 @admin_required
 def admin_site_admins_delete(slug, eid):
     if not _is_holding_admin(g.user):
         abort(403)
+    from app import get_db, audit
     db = get_db()
     site = db.execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
     if site is None:
@@ -522,7 +551,6 @@ def admin_site_admins_delete(slug, eid):
     ).fetchone()
     if emp is None:
         abort(404)
-    # Prevent deleting the last admin of a site
     count = db.execute(
         "SELECT COUNT(*) FROM employees WHERE site_slug=? AND is_admin=1",
         (slug,)
@@ -539,4 +567,3 @@ def admin_site_admins_delete(slug, eid):
     db.commit()
     flash(f"Admin {eid} removed from {site['name']}.", "ok")
     return redirect(url_for("admin_site_admins", slug=slug))
-
