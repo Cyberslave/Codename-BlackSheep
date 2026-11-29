@@ -311,16 +311,15 @@ def scoped(sql, *args):
 # ---- public routes ------------------------------------------------------
 @app.route("/branding/logo")
 def site_logo():
-    """Serve a site's logo file from data/sites/<slug>/logo.<ext>."""
     from app import get_db
-    site = g.get("site")
+    slug = request.args.get("slug") or (g.site["slug"] if g.get("site") else None)
+    if not slug:
+        abort(404)
+    site = get_db().execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
     if not site or not site["logo_ext"]:
         abort(404)
     from flask import send_from_directory
-    from app import DATA
-    folder = DATA / "sites" / site["slug"]
-    folder.mkdir(parents=True, exist_ok=True)
-    return send_from_directory(folder, f"logo.{site['logo_ext']}",
+    return send_from_directory(_site_folder(slug), f"logo.{site['logo_ext']}",
                                max_age=3600)
 
 
