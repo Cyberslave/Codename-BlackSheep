@@ -309,18 +309,56 @@ def scoped(sql, *args):
     return new_sql, list(args) + [site_slug]
 
 # ---- public routes ------------------------------------------------------
+# ---- logo storage helpers (logos live in the database) -------------------
+_LOGO_MIME = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "svg": "image/svg+xml",
+}
+_LOGO_MAX_BYTES = 512 * 1024
+
+
+def _ensure_logo_column(db):
+    """Add the logo_data column if this database does not have it yet."""
+    cols = [r[1] for r in db.execute("PRAGMA table_info(sites)").fetchall()]
+    if "logo_data" not in cols:
+        db.execute("ALTER TABLE sites ADD COLUMN logo_data BLOB")
+        db.commit()
+
+
 @app.route("/branding/logo")
 def site_logo():
+    """Serve a site's logo from the database (?slug=<slug> or the current site)."""
     from app import get_db
-    slug = request.args.get("slug") or (g.site["slug"] if g.get("site") else None)
+    from flask import Response, send_from_directory
+    slug = request.args.get("slug")
+    if not slug and g.get("site"):
+        slug = g.site["slug"]
     if not slug:
         abort(404)
-    site = get_db().execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
+    db = get_db()
+    _ensure_logo_column(db)
+    site = db.execute(
+        "SELECT slug, logo_ext, logo_data FROM sites WHERE slug=?", (slug,)).fetchone()
     if not site or not site["logo_ext"]:
         abort(404)
-    from flask import send_from_directory
-    return send_from_directory(_site_folder(slug), f"logo.{site['logo_ext']}",
-                               max_age=3600)
+    ext = site["logo_ext"]
+    if site["logo_data"]:
+        resp = Response(bytes(site["logo_data"]),
+                        mimetype=_LOGO_MIME.get(ext, "application/octet-stream"))
+        resp.headers["Cache-Control"] = "public, max-age=300"
+        if ext == "svg":
+            # stop any script inside an uploaded SVG from running
+            resp.headers["Content-Security-Policy"] = (
+                "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+        return resp
+    # Fallback: a logo saved on disk by the old code
+    folder = _site_folder(slug)
+    if (folder / f"logo.{ext}").exists():
+        return send_from_directory(folder, f"logo.{ext}", max_age=300)
+    abort(404)
 
 
 @app.route("/branding/theme.css")
@@ -426,13 +464,14 @@ def admin_sites_edit(slug):
     return render_template("admin_site_form.html", site=dict(site), is_new=False)
 
 
-@app.route("/admin/sites/<slug>/logo", methods=["POST"])
+@app.route("/holding/admin/sites/<slug>/logo", methods=["POST"])
 @admin_required
 def admin_sites_logo(slug):
     from app import audit, get_db
     if not _is_holding_admin(g.user):
         abort(403)
     db = get_db()
+    _ensure_logo_column(db)
     site = db.execute("SELECT * FROM sites WHERE slug=?", (slug,)).fetchone()
     if site is None:
         abort(404)
@@ -441,19 +480,23 @@ def admin_sites_logo(slug):
         flash("Choose a logo file.", "error")
         return redirect(url_for("admin_sites_edit", slug=slug))
     ext = file.filename.rsplit(".", 1)[-1].lower()
-    if ext not in ("png", "jpg", "jpeg", "webp", "svg"):
+    if ext not in _LOGO_MIME:
         flash("Logo must be PNG, JPG, WEBP, or SVG.", "error")
         return redirect(url_for("admin_sites_edit", slug=slug))
-    folder = _site_folder(slug)
-    # Remove old logo file if present
-    for old_ext in ("png", "jpg", "jpeg", "webp", "svg"):
-        (folder / f"logo.{old_ext}").unlink(missing_ok=True)
-    file.save(folder / f"logo.{ext}")
-    db.execute("UPDATE sites SET logo_ext=? WHERE slug=?", (ext, slug))
+    data = file.read(_LOGO_MAX_BYTES + 1)
+    if len(data) > _LOGO_MAX_BYTES:
+        flash("Logo is too large (max 512 KB).", "error")
+        return redirect(url_for("admin_sites_edit", slug=slug))
+    if not data:
+        flash("That file is empty.", "error")
+        return redirect(url_for("admin_sites_edit", slug=slug))
+    db.execute("UPDATE sites SET logo_ext=?, logo_data=? WHERE slug=?",
+               (ext, data, slug))
     audit(g.user["id"], "site_logo_uploaded", slug, ext)
     db.commit()
     flash("Logo updated.", "ok")
     return redirect(url_for("admin_sites_edit", slug=slug))
+
 
 # ---- admin: manage subsidiary admins -------------------------------------
 @app.route("/admin/sites/<slug>/admins")
