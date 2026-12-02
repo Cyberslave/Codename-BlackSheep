@@ -94,17 +94,17 @@
 {% if public_sites %}
 <section class="panel" style="margin-bottom:1.5rem">
   <h2>Our Companies</h2>
-  <div class="subsidiaries-grid">
+  <div class="subsidiaries-grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr)) !important;gap:0.75rem;max-width:600px">
     {% for s in public_sites %}
-    <a href="{{ s.url }}" class="subsidiary-card">
+    <a href="{{ s.url }}" class="subsidiary-card" style="padding:0.5rem 0.4rem !important;max-width:120px;display:flex;flex-direction:column;align-items:center;border:1px solid #e0e0e0;border-radius:6px;background:#fff;text-decoration:none;color:inherit">
       {% if s.logo_url %}
-      <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="subsidiary-logo">
+      <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="subsidiary-logo" style="max-height:40px !important;max-width:100px !important;width:auto !important;height:auto !important;object-fit:contain !important;display:block;margin-bottom:0.3rem">
       {% else %}
-      <div class="subsidiary-logo-placeholder">{{ s.name[0] }}</div>
+      <div class="subsidiary-logo-placeholder" style="width:32px !important;height:32px !important;border-radius:50% !important;background:#000 !important;color:#fff !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:0.9rem !important;font-weight:600 !important;margin-bottom:0.3rem !important">{{ s.name[0] }}</div>
       {% endif %}
-      <h3 class="subsidiary-name">{{ s.name }}</h3>
+      <h3 class="subsidiary-name" style="margin:0 !important;font-size:0.75rem !important;font-weight:600 !important;text-align:center !important;line-height:1.1 !important">{{ s.name }}</h3>
       {% if s.tagline %}
-      <p class="subsidiary-tagline">{{ s.tagline }}</p>
+      <p class="subsidiary-tagline" style="margin:0.15rem 0 0 !important;font-size:0.65rem !important;color:#666 !important;text-align:center !important;line-height:1.1 !important">{{ s.tagline }}</p>
       {% endif %}
     </a>
     {% endfor %}
