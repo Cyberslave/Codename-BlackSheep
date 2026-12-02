@@ -430,6 +430,7 @@ def home():
         "ORDER BY created_at DESC LIMIT 3",
         (now().date().isoformat(),)).fetchall()
     from posts import get_homepage_posts
+    from sites import get_public_sites
     posts = get_homepage_posts(limit=6)
     return render_template("public_home.html", photos=photos, vacancies=vacancies, posts=posts)
 
