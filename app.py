@@ -429,7 +429,7 @@ def home():
         "AND (closes_on IS NULL OR closes_on >= ?) "
         "ORDER BY created_at DESC LIMIT 3",
         (now().date().isoformat(),)).fetchall()
-        from posts import get_homepage_posts
+    from posts import get_homepage_posts
     posts = get_homepage_posts(limit=6)
     return render_template("public_home.html", photos=photos, vacancies=vacancies, posts=posts)
 
