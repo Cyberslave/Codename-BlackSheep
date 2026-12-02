@@ -432,7 +432,12 @@ def home():
     from posts import get_homepage_posts
     from sites import get_public_sites
     posts = get_homepage_posts(limit=6)
-    return render_template("public_home.html", photos=photos, vacancies=vacancies, posts=posts)
+    public_sites = get_public_sites()
+    return render_template("public_home.html",
+                           photos=photos,
+                           vacancies=vacancies,
+                           posts=posts,
+                           public_sites=public_sites)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
