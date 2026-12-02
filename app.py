@@ -422,17 +422,16 @@ def _enforce_site_access():
 def home():
     if g.user:
         return redirect(url_for("admin_home" if g.user["is_admin"] else "me"))
-    # Public landing page
     db = get_db()
-    photos = db.execute(
-        "SELECT * FROM photos ORDER BY position, id LIMIT 6").fetchall()
+    photos = db.execute("SELECT * FROM photos ORDER BY position, id LIMIT 6").fetchall()
     vacancies = db.execute(
         "SELECT * FROM vacancies WHERE status='open' "
         "AND (closes_on IS NULL OR closes_on >= ?) "
         "ORDER BY created_at DESC LIMIT 3",
         (now().date().isoformat(),)).fetchall()
-    return render_template("public_home.html", photos=photos, vacancies=vacancies)
-
+        from posts import get_homepage_posts
+    posts = get_homepage_posts(limit=6)
+    return render_template("public_home.html", photos=photos, vacancies=vacancies, posts=posts)
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -840,6 +839,7 @@ import contracts  # noqa: E402,F401  (employment contracts)
 import business # noqa: E402,F401 (sales, expenses, admins, letterheaded docs)
 import vacancies  # noqa: E402,F401  (job vacancies and applications)
 import homepage  # noqa: E402,F401  (public landing page)
+import posts  # noqa: E402,F401  (homepage posts)
 
 
 # Wrap the app with site-detection middleware (runs BEFORE URL matching)
