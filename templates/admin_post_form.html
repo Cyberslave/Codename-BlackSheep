@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if not is_new else 'New' }} post · {{ brand.name }}{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>{{ 'Edit post' if not is_new else 'New post' }}</h1>
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+    <label>Title
+      <input name="title" value="{{ post['title'] if post else '' }}" required maxlength="200">
+    </label>
+
+    <label>Body text
+      <textarea name="body" rows="6" maxlength="5000" placeholder="Describe the promotion, sale, or announcement...">{{ post['body'] if post else '' }}</textarea>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" name="published" value="1" {{ 'checked' if not post or post['published'] }}>
+      Publish on the homepage
+    </label>
+
+    <h2 style="margin-top:1.5rem">Image (optional)</h2>
+    {% if post and post['image_ext'] %}
+    <p><img src="{{ url_for('post_image', pid=post['id']) }}" style="max-height:200px;border-radius:6px"> <span class="muted small">(current image)</span></p>
+    {% endif %}
+    <label>Upload image
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp">
+      <span class="muted small">JPG, PNG, or WebP. Up to 5 MB. Will be resized to max 1600px.</span>
+    </label>
+
+    <h2 style="margin-top:1.5rem">Video (optional)</h2>
+    {% if post and (post['video_ext'] or post['video_url']) %}
+    <p>
+      {% if post['video_ext'] %}📹 <a href="{{ url_for('post_video', pid=post['id']) }}" target="_blank">Current video file</a>{% endif %}
+      {% if post['video_url'] %}🔗 {{ post['video_url'] }}{% endif %}
+    </p>
+    {% endif %}
+    <label>Upload video file
+      <input type="file" name="video" accept="video/mp4,video/webm,video/quicktime">
+      <span class="muted small">MP4, WebM, or MOV. Up to 50 MB.</span>
+    </label>
+    <label>OR paste a YouTube / Vimeo URL
+      <input name="video_url" value="{{ post['video_url'] if post else '' }}" placeholder="https://www.youtube.com/watch?v=..." maxlength="300">
+    </label>
+
+    <button class="btn" type="submit">{{ 'Save' if not is_new else 'Create post' }}</button>
+    <a class="btn ghost" href="{{ url_for('admin_posts') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Posts · {{ brand.name }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="bar">
+    <h1>Homepage posts</h1>
+    <a class="btn" href="{{ url_for('admin_post_new') }}">+ New post</a>
+  </div>
+  <p class="muted small">Published posts appear on the homepage. Use posts for promotions, sales, announcements, or anything you want to highlight.</p>
+
+  {% if posts %}
+  <table style="width:100%;border-collapse:collapse;margin-top:1rem">
+    <tr><th style="text-align:left">Title</th><th>Media</th><th>Published</th><th>Created</th><th></th></tr>
+    {% for p in posts %}
+    <tr>
+      <td><a href="{{ url_for('admin_post_edit', pid=p['id']) }}">{{ p['title'] }}</a></td>
+      <td>
+        {% if p['image_ext'] %}🖼️{% endif %}
+        {% if p['video_ext'] or p['video_url'] %}🎬{% endif %}
+      </td>
+      <td>{{ '✓' if p['published'] else '✗' }}</td>
+      <td class="small">{{ p['created_at'][:10] }}</td>
+      <td>
+        <a class="btn ghost small" href="{{ url_for('admin_post_edit', pid=p['id']) }}">Edit</a>
+        <form method="post" action="{{ url_for('admin_post_delete', pid=p['id']) }}" style="display:inline" onsubmit="return confirm('Delete this post?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn danger small" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No posts yet. Click "New post" to create one.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -617,3 +617,25 @@ def admin_site_admins_delete(slug, eid):
     db.commit()
     flash(f"Admin {eid} removed from {site['name']}.", "ok")
     return redirect(url_for("admin_site_admins", slug=slug))
+
+def get_public_sites():
+    """Return all active sites except the current, for the public homepage."""
+    from flask import g
+    from app import get_db
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM sites WHERE is_active=1 ORDER BY is_holding DESC, name"
+    ).fetchall()
+    current = getattr(g, "site_slug", None)
+    result = []
+    for r in rows:
+        if current and current == r["slug"]:
+            continue
+        result.append({
+            "slug": r["slug"],
+            "name": r["name"],
+            "tagline": r["tagline"] or "",
+            "logo_url": f"/{r['slug']}/branding/logo" if r["logo_ext"] else None,
+            "url": f"/{r['slug']}/",
+        })
+    return result

@@ -1,0 +1,74 @@
+{% if sec.posts %}
+<section class="panel" style="margin-bottom:1.5rem">
+  <h2>Latest updates</h2>
+  <div class="posts-grid">
+    {% for p in sec.posts %}
+    <article class="post-card">
+      {% if p.image_url %}
+      <img src="{{ p.image_url }}" alt="{{ p.title }}" class="post-image" loading="lazy">
+      {% endif %}
+
+      {% if p.video_type == 'youtube' or p.video_type == 'vimeo' %}
+      <div class="post-video">
+        <iframe src="{{ p.video_embed_url }}" frameborder="0" allowfullscreen loading="lazy"></iframe>
+      </div>
+      {% elif p.video_file_url %}
+      <video controls preload="metadata" class="post-video">
+        <source src="{{ p.video_file_url }}">
+      </video>
+      {% endif %}
+
+      <div class="post-body">
+        <h3>{{ p.title }}</h3>
+        {% if p.body %}<p>{{ p.body }}</p>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<style>
+.posts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.post-card {
+  border: 1px solid var(--line, #e0e0e0);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+.post-image {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+.post-video {
+  width: 100%;
+  height: 180px;
+  display: block;
+  background: #000;
+  border: none;
+}
+.post-card iframe.post-video {
+  height: 180px;
+}
+.post-body {
+  padding: 1rem;
+}
+.post-body h3 {
+  margin: 0 0 .5rem 0;
+  font-size: 1.1rem;
+}
+.post-body p {
+  margin: 0;
+  font-size: .95rem;
+  color: #444;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+</style>
+{% endif %}
