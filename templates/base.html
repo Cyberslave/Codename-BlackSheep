@@ -63,7 +63,10 @@
     <a href="{{ url_for('public_gallery') }}">Gallery</a>
     <a href="{{ url_for('vacancies_list') }}">Vacancies</a>
     <a href="{{ url_for('login') }}">Sign in</a>
-  </nav>
+  {% if g.user and g.user.is_admin %}
+      <a href="{{ url_for('admin_posts') }}">Posts</a>
+      {% endif %}
+    </nav>
   {% endif %}
 </header>
 <main>

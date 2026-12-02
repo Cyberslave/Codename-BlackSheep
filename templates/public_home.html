@@ -90,6 +90,36 @@
 </section>
 {% endif %}
 
+
+{% if public_sites %}
+<section class="panel" style="margin-bottom:1.5rem">
+  <h2>Our Companies</h2>
+  <div class="subsidiaries-grid">
+    {% for s in public_sites %}
+    <a href="{{ s.url }}" class="subsidiary-card">
+      {% if s.logo_url %}
+      <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="subsidiary-logo">
+      {% else %}
+      <div class="subsidiary-logo-placeholder">{{ s.name[0] }}</div>
+      {% endif %}
+      <h3 class="subsidiary-name">{{ s.name }}</h3>
+      {% if s.tagline %}
+      <p class="subsidiary-tagline">{{ s.tagline }}</p>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<style>
+.subsidiaries-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.subsidiary-card { display: flex; flex-direction: column; align-items: center; padding: 1.5rem 1rem; border: 1px solid var(--line, #e0e0e0); border-radius: 10px; background: #fff; text-decoration: none; color: inherit; transition: box-shadow 0.2s, transform 0.2s; }
+.subsidiary-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-2px); }
+.subsidiary-logo { max-height: 80px; max-width: 160px; width: auto; height: auto; object-fit: contain; margin-bottom: 1rem; }
+.subsidiary-logo-placeholder { width: 80px; height: 80px; border-radius: 50%; background: var(--ink-navbar, #000); color: var(--ink-navbar-text, #fff); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 600; margin-bottom: 1rem; }
+.subsidiary-name { margin: 0; font-size: 1.1rem; text-align: center; }
+.subsidiary-tagline { margin: .4rem 0 0; font-size: .9rem; color: #666; text-align: center; }
+</style>
+{% endif %}
 <section class="panel" style="text-align:center;padding:2rem">
   <h2>Ready to get started?</h2>
   <p class="muted">Sign in to manage your records, documents, and workspace.</p>
