@@ -94,83 +94,23 @@
 {% if public_sites %}
 <section class="panel" style="margin-bottom:1.5rem">
   <h2>Our Companies</h2>
-  <div class="subsidiaries-grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr)) !important;gap:0.75rem;max-width:600px">
+  <div class="subsidiaries-grid" style="display:grid !important;grid-template-columns:repeat(auto-fill,minmax(80px,1fr)) !important;gap:0.5rem !important;margin-top:0.75rem !important;max-width:400px !important">
     {% for s in public_sites %}
-    <a href="{{ s.url }}" class="subsidiary-card" style="padding:0.5rem 0.4rem !important;max-width:120px;display:flex;flex-direction:column;align-items:center;border:1px solid #e0e0e0;border-radius:6px;background:#fff;text-decoration:none;color:inherit">
+    <a href="{{ s.url }}" class="subsidiary-card" style="display:flex !important;flex-direction:column !important;align-items:center !important;padding:0.25rem 0.2rem !important;border:1px solid #e0e0e0 !important;border-radius:4px !important;background:#fff !important;text-decoration:none !important;color:inherit !important;max-width:80px">
       {% if s.logo_url %}
-      <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="subsidiary-logo" style="max-height:40px !important;max-width:100px !important;width:auto !important;height:auto !important;object-fit:contain !important;display:block;margin-bottom:0.3rem">
+      <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="subsidiary-logo" style="max-height:24px !important;max-width:60px !important;width:auto !important;height:auto !important;object-fit:contain !important;display:block !important;margin-bottom:0.15rem">
       {% else %}
-      <div class="subsidiary-logo-placeholder" style="width:32px !important;height:32px !important;border-radius:50% !important;background:#000 !important;color:#fff !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:0.9rem !important;font-weight:600 !important;margin-bottom:0.3rem !important">{{ s.name[0] }}</div>
+      <div class="subsidiary-logo-placeholder" style="width:24px !important;height:24px !important;border-radius:50% !important;background:#000 !important;color:#fff !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:0.7rem !important;font-weight:600 !important;margin-bottom:0.15rem !important">{{ s.name[0] }}</div>
       {% endif %}
-      <h3 class="subsidiary-name" style="margin:0 !important;font-size:0.75rem !important;font-weight:600 !important;text-align:center !important;line-height:1.1 !important">{{ s.name }}</h3>
+      <h3 class="subsidiary-name" style="margin:0 !important;font-size:0.65rem !important;font-weight:600 !important;text-align:center !important;line-height:1.1 !important">{{ s.name }}</h3>
       {% if s.tagline %}
-      <p class="subsidiary-tagline" style="margin:0.15rem 0 0 !important;font-size:0.65rem !important;color:#666 !important;text-align:center !important;line-height:1.1 !important">{{ s.tagline }}</p>
+      <p class="subsidiary-tagline" style="margin:0.1rem 0 0 !important;font-size:0.55rem !important;color:#666 !important;text-align:center !important;line-height:1.1 !important">{{ s.tagline }}</p>
       {% endif %}
     </a>
     {% endfor %}
   </div>
 </section>
-<style>
-.subsidiaries-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
-  max-width: 720px;
-}
-.subsidiary-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: .75rem .5rem;
-  border: 1px solid var(--line, #e0e0e0);
-  border-radius: 8px;
-  background: #fff;
-  text-decoration: none;
-  color: inherit;
-  transition: box-shadow 0.2s, transform 0.2s;
-}
-.subsidiary-card:hover {
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  transform: translateY(-1px);
-}
-.subsidiary-logo {
-  max-height: 40px !important;
-  max-width: 100px !important;
-  width: auto !important;
-  height: auto !important;
-  object-fit: contain;
-  margin-bottom: .5rem;
-  display: block;
-}
-.subsidiary-logo-placeholder {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--ink-navbar, #000);
-  color: var(--ink-navbar-text, #fff);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: .5rem;
-}
-.subsidiary-name {
-  margin: 0;
-  font-size: .85rem;
-  font-weight: 600;
-  text-align: center;
-  line-height: 1.2;
-}
-.subsidiary-tagline {
-  margin: .2rem 0 0;
-  font-size: .7rem;
-  color: #666;
-  text-align: center;
-  line-height: 1.2;
-}
-</style>
+
 <section class="panel" style="text-align:center;padding:2rem">
   <h2>Ready to get started?</h2>
   <p class="muted">Sign in to manage your records, documents, and workspace.</p>
