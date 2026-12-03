@@ -184,47 +184,47 @@ table.cal td.today{box-shadow:inset 0 0 0 2px var(--brand)}
 /* Subsidiary cards (public home) */
 .subsidiaries-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.75rem;
   margin-top: 0.75rem;
-  max-width: 400px;
+  max-width: 560px;
 }
 
 .subsidiary-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.25rem 0.2rem;
+  padding: 0.6rem 0.5rem;
   border: 1px solid #e0e0e0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #fff;
   text-decoration: none;
   color: inherit;
-  max-width: 80px;
+  max-width: 130px;
 }
 
 .subsidiary-logo {
-  max-height: 24px;
-  max-width: 60px;
+  max-height: 48px;
+  max-width: 100px;
   width: auto;
   height: auto;
   object-fit: contain;
   display: block;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.35rem;
 }
 
 .subsidiary-name {
   margin: 0;
-  font-size: 0.65rem;
+  font-size: 0.85rem;
   font-weight: 600;
   text-align: center;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 .subsidiary-tagline {
-  margin: 0.1rem 0 0;
-  font-size: 0.55rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.7rem;
   color: #666;
   text-align: center;
-  line-height: 1.1;
+  line-height: 1.2;
 }
