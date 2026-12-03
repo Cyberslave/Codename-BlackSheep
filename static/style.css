@@ -180,3 +180,51 @@ table.cal td.today{box-shadow:inset 0 0 0 2px var(--brand)}
 .hero {
   overflow: hidden;
 }
+
+/* Subsidiary cards (public home) */
+.subsidiaries-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  max-width: 400px;
+}
+
+.subsidiary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem 0.2rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fff;
+  text-decoration: none;
+  color: inherit;
+  max-width: 80px;
+}
+
+.subsidiary-logo {
+  max-height: 24px;
+  max-width: 60px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.subsidiary-name {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.subsidiary-tagline {
+  margin: 0.1rem 0 0;
+  font-size: 0.55rem;
+  color: #666;
+  text-align: center;
+  line-height: 1.1;
+}
